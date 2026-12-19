@@ -665,8 +665,16 @@
 
           this.items = matched.map(f => {
             const name = f.decodedName;
+            // Git LFS files: download_url returns a tiny text pointer, not the
+            // real media. Detect via the pointer's small size and use the LFS
+            // media host instead.
+            const isLfsPointer = typeof f.size === 'number' && f.size < 1024;
+            const url = isLfsPointer
+              ? `https://media.githubusercontent.com/media/${REPO}/${BRANCH}/` +
+                f.path.split('/').map(encodeURIComponent).join('/')
+              : f.download_url;
             return {
-              url:      f.download_url,
+              url:      url,
               filename: name,
               ...this.parseFilename(name, this.mode),
             };
