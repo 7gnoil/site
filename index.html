@@ -665,14 +665,17 @@
 
           this.items = matched.map(f => {
             const name = f.decodedName;
+            // Build the URL ourselves with every path segment percent-encoded,
+            // so characters like "#", "?", "%" in filenames can't be misread as
+            // URL syntax (e.g. "#2" being treated as a fragment).
             // Git LFS files: download_url returns a tiny text pointer, not the
             // real media. Detect via the pointer's small size and use the LFS
             // media host instead.
             const isLfsPointer = typeof f.size === 'number' && f.size < 1024;
+            const encPath = f.path.split('/').map(encodeURIComponent).join('/');
             const url = isLfsPointer
-              ? `https://media.githubusercontent.com/media/${REPO}/${BRANCH}/` +
-                f.path.split('/').map(encodeURIComponent).join('/')
-              : f.download_url;
+              ? `https://media.githubusercontent.com/media/${REPO}/${BRANCH}/${encPath}`
+              : `https://raw.githubusercontent.com/${REPO}/${BRANCH}/${encPath}`;
             return {
               url:      url,
               filename: name,
@@ -926,7 +929,7 @@
       // Derive art URL from item metadata:
       // /music/art/Artist - Album.png
       artUrlFor(item) {
-        return `./music/art/${item.artist} - ${item.album}.png`;
+        return `./music/art/${encodeURIComponent(`${item.artist} - ${item.album}`)}.png`;
       }
 
       loadVideo(item, autoplay) {
